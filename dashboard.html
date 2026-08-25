@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>لوحة التحكم التنفيذية للسياسات والإجراءات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-base: #090d16;
+    --bg-surface: #111827;
+    --bg-card: #1f293d;
+    --primary: #38bdf8;
+    --primary-gradient: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+    --accent: #818cf8;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --text-main: #f9fafb;
+    --text-muted: #9ca3af;
+    --border: rgba(255, 255, 255, 0.06);
+    --radius: 16px;
+    --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg-base);
+    color: var(--text-main);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* الشريط الجانبي للتحكم والإضافة */
+  aside {
+    width: 340px;
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border);
+    padding: 25px;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    overflow-y: auto;
+  }
+
+  .brand h2 { margin: 0; font-size: 18px; font-weight: 900; color: var(--primary); }
+  .brand p { margin: 4px 0 0; font-size: 12px; color: var(--text-muted); }
+
+  .control-group {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .control-group h3 { margin: 0 0 14px; font-size: 14px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+
+  .form-stack { display: flex; flex-direction: column; gap: 10px; }
+  input, select {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg-base);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 12px;
+    outline: none;
+    width: 100%;
+  }
+  input:focus, select:focus { border-color: var(--primary); }
+  option { background: var(--bg-surface); color: var(--text-main); }
+
+  .btn {
+    font-family: 'Cairo', sans-serif;
+    font-size: 12px; font-weight: 700;
+    padding: 11px; border-radius: 10px;
+    border: none; cursor: pointer; text-align: center; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-primary { background: var(--primary-gradient); color: #090d16; font-weight: 900; }
+  .btn-primary:hover { opacity: 0.9; }
+  .btn-excel { background: rgba(52, 211, 153, 0.15); color: var(--success); border: 1px solid rgba(52, 211, 153, 0.3); }
+  .btn-excel:hover { background: var(--success); color: #090d16; }
+
+  /* المحتوى الرئيسي */
+  main {
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto;
+    max-width: calc(100vw - 340px);
+  }
+
+  .top-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 25px; margin-bottom: 25px;
+  }
+  .top-bar h1 { margin: 0; font-size: 22px; font-weight: 900; }
+  .live-badge { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--success); background: rgba(52,211,153,0.1); padding: 6px 12px; border-radius: 20px; border: 1px solid rgba(52,211,153,0.2); }
+  .dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; box-shadow: 0 0 8px var(--success); }
+
+  /* شبكة المؤشرات العليا */
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px; }
+  .metric-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card::before { content: ''; position: absolute; top: 0; right: 0; width: 4px; height: 100%; background: var(--primary); }
+  .metric-card .val { font-size: 26px; font-weight: 900; display: block; margin-bottom: 4px; }
+  .metric-card .lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+  /* شريط الفلاتر السريع */
+  .filter-row {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 25px;
+  }
+  .filter-row label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+  .reset-btn { font-size: 12px; color: var(--danger); background: none; border: none; cursor: pointer; text-decoration: underline; margin-right: auto; }
+
+  /* التخطيط الشبكي للرسوم البيانية */
+  .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 25px; }
+  .card-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+  }
+  .card-box h2 { font-size: 14px; font-weight: 700; margin: 0 0 16px; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; }
+
+  /* الجدول التنفيذي */
+  .table-container { max-height: 450px; overflow-y: auto; border-radius: 12px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: right; }
+  th { background: rgba(9, 13, 22, 0.9); color: var(--text-muted); font-weight: 700; padding: 12px 14px; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: #d1d5db; }
+  tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+  .status-select {
+    font-family: 'Cairo', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  .opt-review { background: rgba(251, 191, 36, 0.15); color: var(--warning); border-color: rgba(251, 191, 36, 0.3); }
+  .opt-draft { background: rgba(156, 163, 175, 0.15); color: var(--text-muted); border-color: rgba(156, 163, 175, 0.3); }
+  .opt-approved { background: rgba(52, 211, 153, 0.15); color: var(--success); border-color: rgba(52, 211, 153, 0.3); }
+  .opt-rejected { background: rgba(248, 113, 113, 0.15); color: var(--danger); border-color: rgba(248, 113, 113, 0.3); }
+
+  @media(max-width: 1100px) {
+    body { flex-direction: column; }
+    aside { width: 100%; height: auto; position: relative; }
+    main { max-width: 100%; }
+    .dashboard-grid, .metrics-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- لوحة التحكم والتحكم الجانبية -->
+  <aside>
+    <div class="brand">
+      <h2>التحكم التنفيذي</h2>
+      <p>منظومة إدارة السياسات المؤسسية</p>
+    </div>
+
+    <div class="control-group">
+      <h3>➕ إضافة وثيقة جديدة</h3>
+      <form id="addDocForm" onsubmit="addNewDocument(event)" class="form-stack">
+        <input type="text" id="newSector" placeholder="القطاع" value="المكتب التنفيذي" required>
+        <input type="text" id="newDept" placeholder="الدائرة" required>
+        <input type="text" id="newAdmin" placeholder="الإدارة" required>
+        <input type="text" id="newName" placeholder="اسم الوثيقة" required>
+        <select id="newType">
+          <option value="إجراء">إجراء</option>
+          <option value="سياسة">سياسة</option>
+          <option value="نموذج">نموذج</option>
+        </select>
+        <select id="newClass">
+          <option value="تشغيلي">تشغيلي</option>
+          <option value="استراتيجي">استراتيجي</option>
+        </select>
+        <select id="newExec">
+          <option value="ورقي">ورقي</option>
+          <option value="الكتروني">الكتروني</option>
+        </select>
+        <select id="newStatus">
+          <option value="قيد المراجعة">قيد المراجعة</option>
+          <option value="مسودة">مسودة</option>
+          <option value="معتمد">معتمد</option>
+          <option value="مرفوض">مرفوض</option>
+        </select>
+        <input type="text" id="newDate" placeholder="تاريخ الإرسال (مثال: 25/08/2026)">
+        <button type="submit" class="btn btn-primary">حفظ وتحديث اللوحة</button>
+      </form>
+    </div>
+
+    <div class="control-group">
+      <h3>📊 التصدير والتقارير</h3>
+      <button type="button" class="btn btn-excel" onclick="exportToExcel()">📥 تصدير ملف Excel محدّث</button>
+    </div>
+  </aside>
+
+  <!-- منطقة المحتوى الرئيسية -->
+  <main>
+    <div class="top-bar">
+      <div>
+        <h1>لوحة معلومات السياسات والإجراءات</h1>
+        <span id="lastUpdated" style="font-size: 12px; color: var(--text-muted);"></span>
+      </div>
+      <div class="live-badge">
+        <span class="dot"></span>
+        النظام يعمل بالوقت الفعلي
+      </div>
+    </div>
+
+    <!-- شريط الفلاتر المتقدم -->
+    <div class="filter-row">
+      <label>فلتر القطاع:</label>
+      <select id="sectorFilter" style="width: 160px;"></select>
+      <label>الدائرة:</label>
+      <select id="deptFilter" style="width: 160px;"></select>
+      <label>النوع:</label>
+      <select id="typeFilter" style="width: 140px;"></select>
+      <button class="reset-btn" onclick="resetFilters()">إعادة ضبط الفلاتر</button>
+      <span style="font-size: 12px; color: var(--text-muted); margin-right: 15px;">
+        المعروض: <strong id="filteredCount" style="color:var(--primary);"></strong> / <strong id="totalCount"></strong>
+      </span>
+    </div>
+
+    <!-- بطاقات المؤشرات العليا KPIs -->
+    <div class="metrics-grid">
+      <div class="metric-card"><span class="val" id="kpiTotal">0</span><span class="lbl">إجمالي الوثائق</span></div>
+      <div class="metric-card"><span class="val" id="kpiReview" style="color:var(--warning);">0</span><span class="lbl">قيد المراجعة</span></div>
+      <div class="metric-card"><span class="val" id="kpiApproved" style="color:var(--success);">0</span><span class="lbl">معتمد</span></div>
+      <div class="metric-card"><span class="val" id="kpiDraft" style="color:var(--text-muted);">0</span><span class="lbl">مسودة</span></div>
+    </div>
+
+    <!-- الرسوم البيانية -->
+    <div class="dashboard-grid">
+      <div class="card-box">
+        <h2>توزيع حالة الوثائق</h2>
+        <div style="position:relative; height:240px;">
+          <canvas id="statusChart"></canvas>
+        </div>
+      </div>
+      <div class="card-box">
+        <h2>توزيع أنواع الوثائق</h2>
+        <div style="position:relative; height:240px;">
+          <canvas id="typeChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-box" style="margin-bottom: 25px;">
+      <h2>تحليل الوثائق حسب الدوائر التنظيمية</h2>
+      <div style="position:relative; height:270px;">
+        <canvas id="deptChart"></canvas>
+      </div>
+    </div>
+
+    <!-- جدول البيانات التنفيذي -->
+    <div class="card-box">
+      <h2>سجل البيانات التفصيلي <span id="listCountBadge" style="font-size:11px; color:var(--text-muted); font-weight:400;"></span></h2>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>القطاع</th><th>الدائرة</th><th>الإدارة</th><th>اسم الوثيقة</th>
+              <th>النوع</th><th>التصنيف</th><th>طريقة التنفيذ</th><th>الحالة (تعديل مباشر)</th><th>تاريخ الإرسال</th>
+            </tr>
+          </thead>
+          <tbody id="docTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const RAW = {"columns": ["القطاع", "الدائرة", "الإدارة", "أسم الوثيقة", "نوع الوثيقة", "التصنيف", "طريقة التنفيذ", "حالة الوثيقة", "تاريخ ارسال للمراجعة"], "rows": [["المكتب التنفيذي", "الحوكمة والامتثال", "السياسات والحوكمة التنظيمية", "التحكم بالوثائق", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "20/07/2026"], ["المكتب التنفيذي", "الحوكمة والامتثال", "السياسات والحوكمة التنظيمية", "التدقيق الداخلي", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "08/02/2026"], ["المكتب التنفيذي", "الحوكمة والامتثال", "السياسات والحوكمة التنظيمية", "رضا العملاء", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "08/02/2026"], ["المكتب التنفيذي", "الحوكمة والامتثال", "السياسات والحوكمة التنظيمية", "تقرير مراجعة الإدارة", "إجراء", "تشغيلي", "ورقي", "مسودة", null], ["المكتب التنفيذي", "الحوكمة والامتثال", "السياسات والحوكمة التنظيمية", " طلب إنشاء او تحديث وثيقة", "نموذج", "تشغيلي", "ورقي", "مسودة", null], ["المكتب التنفيذي", "الاتصال المؤسسية والعلاقات الدولية", "العلاقات العامة", "إدارة العلاقات اليومية ", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "27/07/2026"], ["المكتب التنفيذي", "الاتصال المؤسسية والعلاقات الدولية", "العلاقات العامة", "إدارة الاتصال الإعلامي والعلاقات", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "27/07/2026"], ["المكتب التنفيذي", "الاتصال المؤسسية والعلاقات الدولية", "العلاقات العامة", "إدارة الفعاليات والبروتوكول ", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "28/07/2026"], ["المكتب التنفيذي", "الاتصال المؤسسية والعلاقات الدولية", "العلاقات العامة", "إدارة الرصد الإعلامي والسمعة المؤسسية", "إجراء", "تشغيلي", "الكتروني", "قيد المراجعة", "28/07/2026"], ["المكتب التنفيذي", "الاتصال المؤسسية والعلاقات الدولية", "إدارة العلاقات الدولية", "تطوير الشراكات الدولية ومذكرات التفاهم", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "08/06/2026"], ["المكتب التنفيذي", "الاتصال المؤسسية والعلاقات الدولية", "إدارة العلاقات الدولية", "إدارة الترخيص وضمان الامتثال للأطر التنظيمية الدولية", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "08/06/2026"], ["المكتب التنفيذي", "الاتصال المؤسسية والعلاقات الدولية", "إدارة العلاقات الدولية", "إدارة مشاركة القمم العالمية والاجتماعات والمنتديات الدولية", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "08/06/2026"], ["المكتب التنفيذي", "الاتصال المؤسسية والعلاقات الدولية", "مركز الحقوق", "إدارة برامج بناء القدرات والسلامة", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "08/06/2026"], ["المكتب التنفيذي", "الاتصال المؤسسية والعلاقات الدولية", "مركز الحقوق", "إدارة وتقييم المخاطر", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "08/06/2026"], ["المكتب التنفيذي", "الاتصال المؤسسية والعلاقات الدولية", "مركز الحقوق", "إدارة البلاغات والحوادث الخاصة بسلامة ", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "08/06/2026"], ["المكتب التنفيذي", "الاتصال المؤسسية والعلاقات الدولية", "إدارة العلاقات الدولية", "إدارة المحتوى المؤسسي", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "08/06/2026"], ["المكتب التنفيذي", "الاتصال المؤسسية والعلاقات الدولية", "مركز الحقوق", "إدارة القضايا القانونية", "إجراء", "تشغيلي", "ورقي", "قيد المراجعة", "08/06/2026"], ["المكتب التنفيذي", "الحوكمة والامتثال", "السياسات والحوكمة التنظيمية", "إعداد سياسة", "إجراء", "استراتيجي", "ورقي", "قيد المراجعة", "28/07/2026"], ["المكتب التنفيذي", "الحوكمة والامتثال", "السياسات والحوكمة التنظيمية", "إجراء إعادة هيكلة", "إجراء", "استراتيجي", "ورقي", "قيد المراجعة", "08/02/2026"], ["المكتب التنفيذي", "الحوكمة والامتثال", "السياسات والحوكمة التنظيمية", "إجراء تغيير مسؤوليات", "إجراء", "استراتيجي", "ورقي", "قيد المراجعة", "08/02/2026"], ["المكتب التنفيذي", "الاستراتيجية والتطوير", "التخطيط الاستراتيجي", "مراجعة الرؤية والرسالة والقيم", "إجراء", "استراتيجي", "ورقي", "قيد المراجعة", "08/09/2026"], ["المكتب التنفيذي", "الاستراتيجية والتطوير", "التخطيط الاستراتيجي", "اعداد ومراجعة الأهداف الاستراتيجية", "إجراء", "استراتيجي", "ورقي", "قيد المراجعة", "08/09/2026"], ["المكتب التنفيذي", "الاستراتيجية والتطوير", "التخطيط الاستراتيجي", "اعداد الأهداف الاستراتيجية ومحفظة المشاريع", "إجراء", "استراتيجي", "ورقي", "مسودة", null], ["المكتب التنفيذي", "الاستراتيجية والتطوير", "التخطيط الاستراتيجي", "تقييم دراسة الجدوى", "إجراء", "استراتيجي", "ورقي", "مسودة", null], ["المكتب التنفيذي", "الاستراتيجية والتطوير", "التخطيط الاستراتيجي", "إعداد تقارير الأداء الاستراتيجي الدورية", "إجراء", "استراتيجي", "ورقي", "مسودة", null], ["المكتب التنفيذي", "الاستراتيجية والتطوير", "التخطيط الاستراتيجي", "تقرير مجلس الإدارة", "إجراء", "استراتيجي", "ورقي", "مسودة", null], ["المكتب التنفيذي", "الاستراتيجية والتطوير", "التخطيط الاستراتيجي", "متابعة وتقييم الأداء المؤسسي", "إجراء", "استراتيجي", "ورقي", "مسودة", null], ["المكتب التنفيذي", "الاستراتيجية والتطوير", "التخطيط الاستراتيجي", "استشراف المستقبل", "إجراء", "استراتيجي", "ورقي", "مسودة", null], ["المكتب التنفيذي", "الحوكمة والامتثال", "السياسات والحوكمة التنظيمية", "طلب مراجعة وثيقة إضافية", "نموذج", "تشغيلي", "الكتروني", "قيد المراجعة", "15/08/2026"]]};
+
+const COLS = RAW.columns;
+const idx = {};
+COLS.forEach((c,i)=>idx[c]=i);
+let allDocs = RAW.rows;
+
+function field(doc, name){ return doc[idx[name]] || ''; }
+
+const sectorSelect = document.getElementById('sectorFilter');
+const deptSelect = document.getElementById('deptFilter');
+const typeSelect = document.getElementById('typeFilter');
+
+let statusChart, typeChart, deptChart;
+
+function updateFilterDropdowns(){
+  const sectors = [...new Set(allDocs.map(d=>field(d,'القطاع')).filter(Boolean))].sort();
+  sectorSelect.innerHTML = '<option value="">كل القطاعات</option>' + sectors.map(s=>`<option value="${s}">${s}</option>`).join('');
+
+  const depts = [...new Set(allDocs.map(d=>field(d,'الدائرة')).filter(Boolean))].sort();
+  deptSelect.innerHTML = '<option value="">كل الدوائر</option>' + depts.map(s=>`<option value="${s}">${s}</option>`).join('');
+
+  const typesPresent = [...new Set(allDocs.map(d=>field(d,'نوع الوثيقة')).filter(Boolean))];
+  typeSelect.innerHTML = '<option value="">كل الأنواع</option>' + typesPresent.map(t=>`<option value="${t}">${t}</option>`).join('');
+}
+
+function addNewDocument(e){
+  e.preventDefault();
+  const newRow = [
+    document.getElementById('newSector').value,
+    document.getElementById('newDept').value,
+    document.getElementById('newAdmin').value,
+    document.getElementById('newName').value,
+    document.getElementById('newType').value,
+    document.getElementById('newClass').value,
+    document.getElementById('newExec').value,
+    document.getElementById('newStatus').value,
+    document.getElementById('newDate').value || null
+  ];
+  allDocs.push(newRow);
+  updateFilterDropdowns();
+  render();
+  renderDeptChartStatic();
+  alert('تمت إضافة الوثيقة وتحديث اللوحة بنجاح!');
+  document.getElementById('addDocForm').reset();
+}
+
+// دالة لتحديث حالة الوثيقة مباشرة من الجدول
+function updateDocStatus(globalIndex, newStatusVal) {
+  allDocs[globalIndex][idx['حالة الوثيقة']] = newStatusVal;
+  render();
+  renderDeptChartStatic();
+}
+
+function exportToExcel(){
+  const exportData = [COLS, ...allDocs];
+  const ws = XLSX.utils.aoa_to_sheet(exportData);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "dashboard csv");
+  XLSX.writeFile(wb, "executive_dashboard.xlsx");
+}
+
+function getFilteredWithIndex(){
+  const sector = sectorSelect.value;
+  const dept = deptSelect.value;
+  const type = typeSelect.value;
+  
+  let result = [];
+  allDocs.forEach((d, originalIndex) => {
+    if(sector && field(d,'القطاع') !== sector) return;
+    if(dept && field(d,'الدائرة') !== dept) return;
+    if(type && field(d,'نوع الوثيقة') !== type) return;
+    result.push({ doc: d, index: originalIndex });
+  });
+  return result;
+}
+
+function resetFilters(){
+  sectorSelect.value = '';
+  deptSelect.value = '';
+  typeSelect.value = '';
+  render();
+}
+
+function countBy(list, keyFn){
+  const m = {};
+  list.forEach(item => {
+    const d = item.doc || item;
+    const k = keyFn(d);
+    if(!k) return;
+    m[k] = (m[k]||0)+1;
+  });
+  return m;
+}
+
+function render(){
+  const filteredItems = getFilteredWithIndex();
+  const filteredDocs = filteredItems.map(x => x.doc);
+  
+  document.getElementById('filteredCount').textContent = filteredDocs.length;
+  document.getElementById('totalCount').textContent = allDocs.length;
+  document.getElementById('kpiTotal').textContent = filteredDocs.length;
+
+  const statusCounts = countBy(filteredDocs, d=>field(d,'حالة الوثيقة'));
+  document.getElementById('kpiDraft').textContent = statusCounts['مسودة']||0;
+  document.getElementById('kpiReview').textContent = statusCounts['قيد المراجعة']||0;
+  document.getElementById('kpiApproved').textContent = statusCounts['معتمد']||0;
+
+  const statusLabels = Object.keys(statusCounts);
+  const statusData = statusLabels.map(s=>statusCounts[s]);
+  const statusColors = ['#9ca3af', '#fbbf24', '#34d399', '#f87171', '#38bdf8', '#818cf8'];
+
+  if(statusChart) statusChart.destroy();
+  const ctx1 = document.getElementById('statusChart');
+  if(statusData.length){
+    statusChart = new Chart(ctx1, {
+      type:'doughnut',
+      data:{ labels:statusLabels, datasets:[{ data:statusData, backgroundColor:statusColors, borderWidth:2, borderColor:'#1f293d' }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{ color:'#9ca3af', font:{family:'Cairo'} } } } }
+    });
+  }
+
+  const typesPresent = [...new Set(allDocs.map(d=>field(d,'نوع الوثيقة')).filter(Boolean))];
+  const typeCounts = countBy(filteredDocs, d=>field(d,'نوع الوثيقة'));
+  const typeLabels = typesPresent.filter(t=>typeCounts[t]);
+  const typeData = typeLabels.map(t=>typeCounts[t]);
+  const typeColorsArr = ['#38bdf8', '#818cf8', '#34d399', '#fbbf24'];
+
+  if(typeChart) typeChart.destroy();
+  const ctx3 = document.getElementById('typeChart');
+  if(typeData.length){
+    typeChart = new Chart(ctx3, {
+      type:'doughnut',
+      data:{ labels:typeLabels, datasets:[{ data:typeData, backgroundColor:typeColorsArr, borderWidth:2, borderColor:'#1f293d' }] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom', labels:{ color:'#9ca3af', font:{family:'Cairo'} } } } }
+    });
+  }
+
+  const listBody = document.getElementById('docTableBody');
+  if(filteredItems.length===0){
+    listBody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:25px; color:var(--text-muted);">لا توجد وثائق مطابقة للفلاتر</td></tr>`;
+  } else {
+    listBody.innerHTML = filteredItems.map((item,i)=>{
+      const d = item.doc;
+      const originalIdx = item.index;
+      const st = field(d,'حالة الوثيقة') || 'مسودة';
+
+      let selectClass = 'opt-draft';
+      if(st === 'قيد المراجعة') selectClass = 'opt-review';
+      else if(st === 'معتمد') selectClass = 'opt-approved';
+      else if(st === 'مرفوض') selectClass = 'opt-rejected';
+
+      return `<tr>
+        <td>${i+1}</td>
+        <td>${field(d,'القطاع')}</td>
+        <td>${field(d,'الدائرة')}</td>
+        <td>${field(d,'الإدارة')}</td>
+        <td><strong style="color:var(--text-main);">${field(d,'أسم الوثيقة')}</strong></td>
+        <td>${field(d,'نوع الوثيقة')}</td>
+        <td>${field(d,'التصنيف')}</td>
+        <td>${field(d,'طريقة التنفيذ')}</td>
+        <td>
+          <select class="status-select ${selectClass}" onchange="updateDocStatus(${originalIdx}, this.value)">
+            <option value="مسودة" ${st==='مسودة'?'selected':''}>مسودة</option>
+            <option value="قيد المراجعة" ${st==='قيد المراجعة'?'selected':''}>قيد المراجعة</option>
+            <option value="معتمد" ${st==='معتمد'?'selected':''}>معتمد</option>
+            <option value="مرفوض" ${st==='مرفوض'?'selected':''}>مرفوض</option>
+          </select>
+        </td>
+        <td>${field(d,'تاريخ ارسال للمراجعة') || '-'}</td>
+      </tr>`;
+    }).join('');
+  }
+  document.getElementById('listCountBadge').textContent = `(${filteredItems.length} سجل)`;
+}
+
+function renderDeptChartStatic(){
+  const deptCounts = countBy(allDocs, d=>field(d,'الدائرة'));
+  const sorted = Object.entries(deptCounts).sort((a,b)=>b[1]-a[1]);
+  if(deptChart) deptChart.destroy();
+  const ctx = document.getElementById('deptChart');
+  deptChart = new Chart(ctx, {
+    type:'bar',
+    data:{ labels:sorted.map(x=>x[0]), datasets:[{ label:'عدد الوثائق', data:sorted.map(x=>x[1]), backgroundColor:'#38bdf8', borderRadius:6 }] },
+    options:{ 
+      responsive:true, 
+      maintainAspectRatio:false, 
+      plugins:{ legend:{ display:false } },
+      scales: {
+        x: { ticks: { color: '#9ca3af', font:{family:'Cairo'} }, grid: { color: 'rgba(255,255,255,0.03)' } },
+        y: { ticks: { color: '#9ca3af', font:{family:'Cairo'} }, grid: { color: 'rgba(255,255,255,0.03)' } }
+      }
+    }
+  });
+}
+
+sectorSelect.addEventListener('change', render);
+deptSelect.addEventListener('change', render);
+typeSelect.addEventListener('change', render);
+
+document.getElementById('lastUpdated').textContent =
+  'تاريخ التحديث: ' + new Date().toLocaleDateString('ar-EG', { year:'numeric', month:'long', day:'numeric' });
+
+updateFilterDropdowns();
+render();
+renderDeptChartStatic();
+</script>
+</body>
+</html>
